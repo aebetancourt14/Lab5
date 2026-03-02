@@ -31,7 +31,7 @@ This lab explores I2C communication on the **PYNQ-Z2 FPGA board** using the **PM
 
 ### 1. PYNQ Pmod_ADC Library
 
-The simplest approach. PYNQ's built-in library abstracts all I2C communication.
+PYNQ's built-in library abstracts all I2C communication.
 
 ```python
 from pynq.overlays.base import BaseOverlay
@@ -48,7 +48,7 @@ adc.read(ch1=1, ch2=0, ch3=0)      # voltage value
 
 ### 2. MicroblazeLibrary (Python I2C)
 
-Goes one level deeper — uses Python to send raw I2C commands to the AD7991 via the MicroBlaze processor over an ARM↔MicroBlaze RPC interface.
+uses Python to send raw I2C commands to the AD7991 via the MicroBlaze processor over an ARM↔MicroBlaze RPC interface.
 
 ```python
 from pynq.lib import MicroblazeLibrary
@@ -68,7 +68,8 @@ result_12bit = ((buf[0] & 0x0F) << 8) | buf[1]
 
 ### 3. Direct MicroBlaze (C)
 
-The lowest-level approach. C code is compiled and runs natively on the MicroBlaze processor. Python calls the function once and receives the final result — no repeated ARM↔MicroBlaze round-trips per I2C operation.
+C code is compiled and runs natively on the MicroBlaze processor. 
+Python calls the function once and receives the final result.
 
 ```c
 %%microblaze base.PMODA
