@@ -21,75 +21,6 @@ This lab explores I2C communication on the **PYNQ-Z2 FPGA board** using the **PM
 
 ---
 
-## File
-
-- `iic_example.ipynb` — Main Jupyter notebook covering all three approaches
-
----
-
-## Approaches
-
-### 1. PYNQ Pmod_ADC Library
-
-PYNQ's built-in library abstracts all I2C communication.
-
-```python
-from pynq.overlays.base import BaseOverlay
-from pynq.lib import Pmod_ADC
-
-base = BaseOverlay("base.bit")
-adc = Pmod_ADC(base.PMODA)
-
-adc.read_raw(ch1=1, ch2=0, ch3=0)  # raw 16-bit result
-adc.read(ch1=1, ch2=0, ch3=0)      # voltage value
-```
-
----
-
-### 2. MicroblazeLibrary (Python I2C)
-
-uses Python to send raw I2C commands to the AD7991 via the MicroBlaze processor over an ARM↔MicroBlaze RPC interface.
-
-```python
-from pynq.lib import MicroblazeLibrary
-
-liba = MicroblazeLibrary(base.PMODA, ['i2c'])
-device = liba.i2c_open(...)
-
-buf = bytearray(2)
-buf[0] = int('00010000', 2)   # config byte — selects channel(s)
-device.write(0x28, buf, 1)    # write config to ADC
-device.read(0x28, buf, 2)     # read 2 bytes back (1 channel)
-
-result_12bit = ((buf[0] & 0x0F) << 8) | buf[1]
-```
-
----
-
-### 3. Direct MicroBlaze (C)
-
-C code is compiled and runs natively on the MicroBlaze processor. 
-Python calls the function once and receives the final result.
-
-```c
-%%microblaze base.PMODA
-#include "i2c.h"
-
-int read_adc() {
-    i2c device = i2c_open(3, 2);
-    unsigned char buf[2];
-    buf[0] = 0;
-    i2c_write(device, 0x28, buf, 1);
-    i2c_read(device, 0x28, buf, 2);
-    return ((buf[0] & 0x0F) << 8) | buf[1];
-}
-```
-
-```python
-read_adc()  # call from Python
-```
-
----
 
 ## Key Concepts
 
@@ -158,15 +89,6 @@ ch_b_id = (buf[2] & 0x30) >> 4
 ---
 
 ### MicroblazeLibrary vs. Direct MicroBlaze
-
-| | MicroblazeLibrary | Direct MicroBlaze |
-|---|---|---|
-| **Language** | Python | C |
-| **Where code runs** | ARM CPU (RPC to MicroBlaze) | MicroBlaze processor directly |
-| **I2C overhead** | ARM↔MicroBlaze round-trip per call | All I2C ops local to MicroBlaze |
-| **Flexibility** | Limited to pre-built library functions | Full C — loops, timing, custom logic |
-| **Buffer location** | Python `bytearray` on ARM | `unsigned char[]` on MicroBlaze |
-| **Best for** | Interactive prototyping/debugging | Performance-sensitive or complex logic |
 
 With **MicroblazeLibrary**, every `device.write()` / `device.read()` is a remote procedure call — Python marshals the command over shared memory to the MicroBlaze and waits for it to execute. With **direct MicroBlaze**, Python calls the C function once and all I2C transactions happen natively on the MicroBlaze with no repeated round-trips.
 
